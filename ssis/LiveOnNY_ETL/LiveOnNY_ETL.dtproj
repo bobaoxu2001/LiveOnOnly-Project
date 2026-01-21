@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  =============================================
+  SSIS Project File: LiveOnNY_ETL
+  =============================================
+  This is the Visual Studio project definition file.
+  
+  NOTE: This file demonstrates the structure of an SSIS project.
+  The actual .dtsx package files would be created in Visual Studio 
+  with the SSIS extension installed.
+  
+  To create the actual packages:
+  1. Open Visual Studio 2022 with SSIS extension
+  2. Create New Project > Integration Services Project
+  3. Follow the package designs in ../PackageDesigns/
+  =============================================
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Development</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>16.0.0000</ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>LiveOnNY_ETL</RootNamespace>
+    <AssemblyName>LiveOnNY_ETL</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <ProtectionLevel>DontSaveSensitive</ProtectionLevel>
+  </PropertyGroup>
+  
+  <!-- Project Parameters -->
+  <ItemGroup>
+    <ProjectParameter Include="SourceFilePath">
+      <DataType>String</DataType>
+      <DefaultValue>C:\Projects\LiveOnNY_OPO_Analytics\data\raw\</DefaultValue>
+      <Description>Path to CSV source files</Description>
+      <Sensitive>False</Sensitive>
+      <Required>True</Required>
+    </ProjectParameter>
+    <ProjectParameter Include="ServerName">
+      <DataType>String</DataType>
+      <DefaultValue>localhost</DefaultValue>
+      <Description>SQL Server instance name</Description>
+      <Sensitive>False</Sensitive>
+      <Required>True</Required>
+    </ProjectParameter>
+    <ProjectParameter Include="DatabaseName">
+      <DataType>String</DataType>
+      <DefaultValue>LiveOnNY_OPO_Analytics</DefaultValue>
+      <Description>Target database name</Description>
+      <Sensitive>False</Sensitive>
+      <Required>True</Required>
+    </ProjectParameter>
+    <ProjectParameter Include="EnableAuditLogging">
+      <DataType>Boolean</DataType>
+      <DefaultValue>True</DefaultValue>
+      <Description>Enable audit logging to Load_History table</Description>
+      <Sensitive>False</Sensitive>
+      <Required>False</Required>
+    </ProjectParameter>
+    <ProjectParameter Include="FailOnCriticalError">
+      <DataType>Boolean</DataType>
+      <DefaultValue>False</DefaultValue>
+      <Description>Fail package if critical data quality errors found</Description>
+      <Sensitive>False</Sensitive>
+      <Required>False</Required>
+    </ProjectParameter>
+  </ItemGroup>
+  
+  <!-- SSIS Package Files -->
+  <ItemGroup>
+    <Package Include="Master_Control.dtsx">
+      <Description>Master orchestration package - executes all ETL steps</Description>
+      <EntryPoint>True</EntryPoint>
+    </Package>
+    <Package Include="Load_Staging.dtsx">
+      <Description>Load CSV files into staging tables</Description>
+      <EntryPoint>False</EntryPoint>
+    </Package>
+    <Package Include="Validate_Data.dtsx">
+      <Description>Execute data quality validation rules</Description>
+      <EntryPoint>False</EntryPoint>
+    </Package>
+    <Package Include="Load_Warehouse.dtsx">
+      <Description>Transform staging data into star schema warehouse</Description>
+      <EntryPoint>False</EntryPoint>
+    </Package>
+  </ItemGroup>
+  
+  <!-- Connection Managers -->
+  <ItemGroup>
+    <ConnectionManager Include="LocalDB.conmgr">
+      <Description>SQL Server OLE DB connection</Description>
+    </ConnectionManager>
+    <ConnectionManager Include="FlatFile_Overview_National.conmgr">
+      <Description>Flat file connection for Overview National CSV</Description>
+    </ConnectionManager>
+    <ConnectionManager Include="FlatFile_OPO_POTR.conmgr">
+      <Description>Flat file connection for OPO POTR CSV</Description>
+    </ConnectionManager>
+    <ConnectionManager Include="FlatFile_OTC_Outcomes.conmgr">
+      <Description>Flat file connection for OTC Outcome Measures CSV</Description>
+    </ConnectionManager>
+  </ItemGroup>
+  
+  <!-- Build Configurations -->
+  <PropertyGroup Condition=" '$(Configuration)' == 'Development' ">
+    <OutputPath>bin\Development\</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Production' ">
+    <OutputPath>bin\Production\</OutputPath>
+  </PropertyGroup>
+  
+  <Import Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+</Project>

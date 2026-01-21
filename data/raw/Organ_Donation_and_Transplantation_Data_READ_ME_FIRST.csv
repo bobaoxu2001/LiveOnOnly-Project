@@ -1,0 +1,65 @@
+Unnamed: 0,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4
+,READ ME FIRST,,,
+,,,,
+,External data sources that may provide useful information and context for these dashboards are available on the HRSA Data Warehouse website.,,,
+,,,,
+,"Please see the “About this Dashboard/FAQs” document on the dashboard website for key information to consider when interpreting dashboard data, definitions for data variables, limitations of the data, and the suppression rules applied to the data.",,,
+,,,,
+,,,,
+,,,,
+,Important information about the data in this PUF: ,,,
+,,,,
+,Public Use File (PUF) Tab ,Corresponding Dashboard Component,Date Range for Data,"Last Refresh Date
+
+(note: data subject to change based on future data submission or correction)"
+,Overview - National,Overview: National Level Data,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,Overview - State,Overview: State Level Data,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,Donor Demographics,Organ Donation: Organ Donor Demographics,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,OPO - POTR,Organ Donation: Organ Procurement Organization Details,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,OPO Service Area by County,Organ Donation: Organ Procurement Organization Details,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,Waitlist - Candidate Registration,Transplant Waitlist: Waitlist Candidates/Registrations,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,Waitlist - OTC Transplant Rate,Transplant Waitlist: Waitlist Outcomes,"January 1, 2016 - March 31, 2021","July 15, 2024"
+,Waitlist - OTC Removal Reasons,Transplant Waitlist: Waitlist Outcomes,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,Recipient Demographics,Organ Transplantation: Organ Transplant Recipient Demographics,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,OTC Transplants by Demographics,Organ Transplantation: Transplants by Transplant Center,"January 1, 2019 - March 31, 2024","July 15, 2024"
+,OTC Outcome Measures,Organ Transplantation: Organ Transplant Center Outcomes,"January 1, 2019 - March 31, 2023","July 15, 2024"
+,,,,
+,,,,
+,,,,
+,Important considerations and limitations for the data in this PUF:,,,
+,(please see the more detailed information in the “About this Dashboard/FAQs” document on the dashboard website),,,
+,,,,
+,Topic,Key considerations and limitations ,,
+,Interpretation of data in the dashboard/PUF,"Working with data to understand complex health organizations, such as those involved with organ donation, procurement, and transplantation, can be challenging and there are data limitations for the dashboard/PUF user to consider:  
+
+• Individuals reflected in this dashboard may have certain characteristics that may change during a given year. For example, individuals might change their type of health insurance in the middle of the year.  In this situation, the dashboards reflect characteristics for individuals (such as health insurance type) as of December 31 of each year. Another example is if someone receives two organ transplants in one year but has a birthday between the two transplant events.  In this situation, the dashboard reflects information for the most recent transplant.  If someone receives a transplant at age 40 (which would typically place them in the 31 to 40 age group), and then receives a second transplant later that year and after turning 41, the dashboard will then show the individual in the 41 to 50 age group.
+• The data collected across the nation’s complex organ transplantation system is reviewed and updated to identify and correct data errors and potential issues such as duplicate data entry.  At any point-in-time the data set has the potential for being to be updated later with new and/or corrected information.            
+• HRSA’s goal in developing these this dashboard is to present complex information in a clear and straightforward way.  It is important to note that assessing the performance of the organ donation, procurement, and transplantation system is complex, and the raw data counts and percentages presented may not fully capture all of this complexity.To consider such complexities, users may want to consider external data sources and tools such as risk adjustment (see link above).",,
+,Data suppression,"To protect the confidentiality of individuals in the dataset.  The data contains information on individuals that sometimes fit into a very small subset that could potentially be extrapolated to determine the individuals identity if these suppressions rules and safeguards had not been put in place. HRSA applied the following suppression rules to the dashboard and accompanying PUF:
+
+• HRSA lists all counts less than 16 as “suppressed” with two exceptions – counts for the “Not Reported” category and any counts of zero.  In addition, when the (non-zero) count in a given category is less than 16, HRSA suppresses both it and the category with the second lowest count.  This is to avoid possible back calculation of the category with the lowest count from the total (i.e., if you know that there is a total count of 100 and one count value is suppressed, you can back calculate the suppressed value by subtracting the remaining counts from the 100 total). 
+• In the PUF, HRSA lists all percentages where the denominator is less than 11 as “suppressed.”  
+• HRSA displays suppressed categories in the dashboard charts as empty categories, without any number.",,
+,National-level and state-level overview data,"The numbers on the ""Overview"" tab of the dashboard represent individuals who interact with the organ transplantation system at various different touchpoints.  Donors are individuals who give the gift of organ donation to those in need, and they may donate one or more organs.  This number can vary depending on a number of factors, including the functional status of their organs.  For example, a single donor may be the source of either one or two kidneys. Individuals who donate multiple different organs may do so to the benefit of more than one person who is waiting to receive an organ transplant. As such, the sum of donors will not match the sum of organ transplant recipients since some donors (and recipients) may donate (or receive) more than one organ.  
+
+In addition, the state-level data on the ""Overview"" tab of the dashboard use a definition of residency based on an individual’s state of residence. However, the individuals represented in this data may interact with entities in the nation's organ transplant system (i.e., an Organ Procurement Organization and/or Organ Transplant Center) in other geographic locations. Because of this, the data in other dashboard sections may instead focus on where these entities are headquarted/located. ",,
+,Calculation and interpretation of the Procured Organ Transplant Rate ,"The Procured Organ Transplant Rate or Organ Utilization Rate is defined by the following formula:
+
+(Number of deceased donor organs transplanted)/(Number of deceased donor organs recovered )
+
+The procurement and transplantation process is different for each organ, and these differences typically lead to higher transplantation rates for donated hearts, lungs, and livers relative to other organs.  In addition, events in the organ procurement process can affect the use of the organ, as can clinical issues affecting the patients who are identified to receive the organ.  The non-use of an organ is therefore not necessarily a reflection of a failure of any particular component in the chain of transplantation in the nation’s organ transplantation system.  Procured organ transplant rates on occasion can exceed 100% for liver donations.  A single donated liver can potentially be divided into functionally independent segments, and these segments can each be used for transplantation into different recipients.
+
+Procured organ transplant rates are presented for an individual Organ Procurement Organization (OPO) and as the average of all OPOs nationally, so that the user to compare how an individual OPO is performing relative to that national average.",,
+,Health insurance status ,Health insurance status is only known for living donors.,,
+,Waitlist candidates and registrations,"A waitlist candidate is an individual person on the organ transplant waiting list.  A candidate may have more than one registration if they are waitlisted (or registered) for one or more organs at multiple transplant programs.  Therefore, the number of registrations is often larger than the number of waitlist candidates.",,
+,Waitlist removal reasons,"There are many reasons an individual may be removed from the organ transplant waiting list.  In many cases, it is because they received their needed organ from a deceased or a living donor.  In other cases, they may have become too medically unstable to undergo a transplant procedure, or they may have died.  The dashboard attempts to demonstrate the major reasons an individual may be removed from the organ transplant waiting list and how common these reasons are overall.",,
+,Organ transplantation rates,"The transplant rates provide information on the percent of individuals on the organ transplant waiting list who receive an organ transplant within 30 days, 1 year, 2 years, and 3 years.  This information is intended to communicate how long people wait to receive their organ transplant.",,
+,Organ Procurement Organization location,"The state abbreviations represent where a given OPO headquarters or transplant center is located.  However, this information does not necessarily represent the residence of individuals served by these entities.  Many OPOs have service areas that cross state lines, and individuals often travel to transplant centers in states other than their state of residence to be waitlisted for transplantation. ",,
+,Organ Transplant Center data,"The current version of the dashboard shows data from the past 5 years.  If an organ transplant center has not performed a transplant in that time period, it is not included in the data set or dashboard. ",,
+,Organ Transplant Center outcome measures,"Some outcome measures, such as graft or patient survival for transplant centers, can be blank in the dashboard/PUF.  HRSA is presenting specific, point-in-time data related to graft and patient survival.  Blank values may be the result of numerous factors, including: 
+• The possibility that the organ transplant center is no longer tracking the patient. 
+• A particular time point is not yet reportable for an individual patient (e.g., when the point-in-time data is captured for the dashboard, some number of patients will not have met the 30-day or 1-year survival reporting time period).  
+• Data suppression rules incorporated by HRSA (See Data Suppression information above).   ",,
+,Counts for organ transplant recipients,"The demographic data are categorized as ""distinct"" recipients since some people receive more than one transplant.  In order to provide individual-level data, the recipients are unduplicated to show recipients who received one or more transplant in a given year.  Information about the number of transplants performed are also included in the dashboard. ",,
+,Partial data on the current calendar year,"Only partial year data is ever available in the midst of the current calendar year.  The lower counts/findings associated with partial year data may suggest lags in performance in comparison to previous years, where full-year data is available.  In addition, due to slight lags (approximately 3 months) in time between donation and transplantation events and the timing for when pooled data on these events is verified and becomes available for display, real-time data reporting is not possible. With the dashboard, HRSA is making rolling 5-year data available to the public in a timely a manner as possible.  ",,
+,, ,,

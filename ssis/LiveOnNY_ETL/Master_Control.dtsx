@@ -1,0 +1,229 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/21/2026 10:00:00 AM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="YOURCOMPUTERNAME"
+  DTS:CreatorName="Allen Xu"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-000000000001}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5314.0"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Master_Control"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{11111111-1111-1111-1111-111111111111}">
+  
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+  
+  <!-- Package Description -->
+  <DTS:PackageParameter
+    DTS:CreationName=""
+    DTS:DataType="18"
+    DTS:DTSID="{PARAM-0001-0001-0001-000000000001}"
+    DTS:ObjectName="SourceFilePath">
+    <DTS:Property DTS:Name="ParameterValue">C:\Projects\LiveOnNY_OPO_Analytics\data\raw\</DTS:Property>
+  </DTS:PackageParameter>
+  
+  <!-- Connection Managers -->
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[LocalDB]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{CONN-0001-0001-0001-000000000001}"
+      DTS:ObjectName="LocalDB">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=LiveOnNY_OPO_Analytics;Provider=SQLNCLI11.1;Integrated Security=SSPI;"/>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  
+  <!-- Variables -->
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{VAR-0001-0001-0001-000000000001}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="LoadID">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{VAR-0001-0001-0001-000000000002}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ExecutionID">
+      <DTS:VariableValue DTS:DataType="8"></DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{VAR-0001-0001-0001-000000000003}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="TotalRowsProcessed">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  
+  <!-- Control Flow Executables -->
+  <DTS:Executables>
+    
+    <!-- Task 1: Initialize Load History -->
+    <DTS:Executable
+      DTS:refId="Package\SQL_Initialize_Load_History"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{TASK-0001-0001-0001-000000000001}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:ObjectName="SQL_Initialize_Load_History">
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{CONN-0001-0001-0001-000000000001}"
+          SQLTask:SqlStatementSource="INSERT INTO stg.Load_History (table_name, source_file, load_start_timestamp, load_status, executed_by) OUTPUT INSERTED.load_id VALUES ('MASTER_ETL_RUN', ?, GETDATE(), 'STARTED', SYSTEM_USER);"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask"/>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Task 2: Truncate Staging Tables -->
+    <DTS:Executable
+      DTS:refId="Package\SQL_Truncate_Staging"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{TASK-0001-0001-0001-000000000002}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:ObjectName="SQL_Truncate_Staging">
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{CONN-0001-0001-0001-000000000001}"
+          SQLTask:SqlStatementSource="TRUNCATE TABLE stg.Overview_National; TRUNCATE TABLE stg.OPO_POTR; TRUNCATE TABLE stg.OTC_Outcome_Measures;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask"/>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Task 3: Execute Load_Staging Package -->
+    <DTS:Executable
+      DTS:refId="Package\EPT_Load_Staging"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:DTSID="{TASK-0001-0001-0001-000000000003}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:ObjectName="EPT_Load_Staging">
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <PackageName>Load_Staging.dtsx</PackageName>
+          <UseProjectReference>True</UseProjectReference>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Task 4: Execute Validate_Data Package -->
+    <DTS:Executable
+      DTS:refId="Package\EPT_Validate_Data"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:DTSID="{TASK-0001-0001-0001-000000000004}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:ObjectName="EPT_Validate_Data">
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <PackageName>Validate_Data.dtsx</PackageName>
+          <UseProjectReference>True</UseProjectReference>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Task 5: Execute Load_Warehouse Package -->
+    <DTS:Executable
+      DTS:refId="Package\EPT_Load_Warehouse"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:DTSID="{TASK-0001-0001-0001-000000000005}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:ObjectName="EPT_Load_Warehouse">
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <PackageName>Load_Warehouse.dtsx</PackageName>
+          <UseProjectReference>True</UseProjectReference>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Task 6: Finalize Load History -->
+    <DTS:Executable
+      DTS:refId="Package\SQL_Finalize_Load"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{TASK-0001-0001-0001-000000000006}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:ObjectName="SQL_Finalize_Load">
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{CONN-0001-0001-0001-000000000001}"
+          SQLTask:SqlStatementSource="UPDATE stg.Load_History SET load_end_timestamp = GETDATE(), load_status = 'SUCCESS' WHERE load_id = ?;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask"/>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+  </DTS:Executables>
+  
+  <!-- Precedence Constraints -->
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[PC1]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-0001-0001-0001-000000000001}"
+      DTS:From="Package\SQL_Initialize_Load_History"
+      DTS:To="Package\SQL_Truncate_Staging"
+      DTS:ObjectName="PC1"/>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[PC2]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-0001-0001-0001-000000000002}"
+      DTS:From="Package\SQL_Truncate_Staging"
+      DTS:To="Package\EPT_Load_Staging"
+      DTS:ObjectName="PC2"/>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[PC3]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-0001-0001-0001-000000000003}"
+      DTS:From="Package\EPT_Load_Staging"
+      DTS:To="Package\EPT_Validate_Data"
+      DTS:ObjectName="PC3"/>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[PC4]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-0001-0001-0001-000000000004}"
+      DTS:From="Package\EPT_Validate_Data"
+      DTS:To="Package\EPT_Load_Warehouse"
+      DTS:ObjectName="PC4"/>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[PC5]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-0001-0001-0001-000000000005}"
+      DTS:From="Package\EPT_Load_Warehouse"
+      DTS:To="Package\SQL_Finalize_Load"
+      DTS:ObjectName="PC5"/>
+  </DTS:PrecedenceConstraints>
+  
+  <!-- Event Handlers -->
+  <DTS:EventHandlers>
+    <DTS:EventHandler
+      DTS:refId="Package.EventHandlers[OnError]"
+      DTS:CreationName="OnError"
+      DTS:DTSID="{EH-0001-0001-0001-000000000001}"
+      DTS:EventName="OnError">
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package.EventHandlers[OnError]\SQL_Log_Error"
+          DTS:CreationName="Microsoft.ExecuteSQLTask"
+          DTS:DTSID="{EH-TASK-0001-0001-000000000001}"
+          DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+          DTS:ObjectName="SQL_Log_Error">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData
+              SQLTask:Connection="{CONN-0001-0001-0001-000000000001}"
+              SQLTask:SqlStatementSource="UPDATE stg.Load_History SET load_status = 'FAILED', error_message = ? WHERE load_id = ?;"
+              xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask"/>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:EventHandler>
+  </DTS:EventHandlers>
+  
+</DTS:Executable>

@@ -1,0 +1,278 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/21/2026 10:00:00 AM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="YOURCOMPUTERNAME"
+  DTS:CreatorName="Allen Xu"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-000000000002}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5314.0"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Load_Staging"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{22222222-2222-2222-2222-222222222222}">
+  
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+  
+  <!-- Connection Managers -->
+  <DTS:ConnectionManagers>
+    <!-- SQL Server Connection -->
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[LocalDB]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{CONN-0002-0001-0001-000000000001}"
+      DTS:ObjectName="LocalDB">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=LiveOnNY_OPO_Analytics;Provider=SQLNCLI11.1;Integrated Security=SSPI;"/>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    
+    <!-- Flat File: Overview National -->
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[FF_Overview_National]"
+      DTS:CreationName="FLATFILE"
+      DTS:DTSID="{CONN-0002-0002-0001-000000000001}"
+      DTS:ObjectName="FF_Overview_National">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:Format="Delimited"
+          DTS:LocaleID="1033"
+          DTS:HeaderRowDelimiter="_x000D__x000A_"
+          DTS:ColumnNamesInFirstDataRow="True"
+          DTS:RowDelimiter=""
+          DTS:TextQualifier="_x0022_"
+          DTS:CodePage="65001"
+          DTS:ConnectionString="C:\Projects\LiveOnNY_OPO_Analytics\data\raw\Organ_Donation_and_Transplantation_Data_Overview_-_National.csv">
+          <DTS:FlatFileColumns>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="50" DTS:ObjectName="Year"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="50" DTS:ObjectName="Organ"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="50" DTS:ObjectName="Deceased_Organ_Donors_Recovered"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="50" DTS:ObjectName="Living_Organ_Donors_Recovered"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="50" DTS:ObjectName="Candidates_Added"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="50" DTS:ObjectName="Registrations_Added"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="50" DTS:ObjectName="Deceased_Donor_Transplant_Recipients"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="50" DTS:ObjectName="Living_Donor_Transplant_Recipients"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="100" DTS:ObjectName="Last_Refresh_Date"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x002C_" DTS:DataType="str" DTS:MaximumWidth="100" DTS:ObjectName="Date_Range_Start"/>
+            <DTS:FlatFileColumn DTS:ColumnType="Delimited" DTS:ColumnDelimiter="_x000D__x000A_" DTS:DataType="str" DTS:MaximumWidth="100" DTS:ObjectName="Date_Range_End"/>
+          </DTS:FlatFileColumns>
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    
+    <!-- Flat File: OPO POTR -->
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[FF_OPO_POTR]"
+      DTS:CreationName="FLATFILE"
+      DTS:DTSID="{CONN-0002-0003-0001-000000000001}"
+      DTS:ObjectName="FF_OPO_POTR">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:Format="Delimited"
+          DTS:LocaleID="1033"
+          DTS:HeaderRowDelimiter="_x000D__x000A_"
+          DTS:ColumnNamesInFirstDataRow="True"
+          DTS:TextQualifier="_x0022_"
+          DTS:CodePage="65001"
+          DTS:ConnectionString="C:\Projects\LiveOnNY_OPO_Analytics\data\raw\Organ_Donation_and_Transplantation_Data_OPO_-_POTR.csv">
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    
+    <!-- Flat File: OTC Outcomes -->
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[FF_OTC_Outcomes]"
+      DTS:CreationName="FLATFILE"
+      DTS:DTSID="{CONN-0002-0004-0001-000000000001}"
+      DTS:ObjectName="FF_OTC_Outcomes">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:Format="Delimited"
+          DTS:LocaleID="1033"
+          DTS:HeaderRowDelimiter="_x000D__x000A_"
+          DTS:ColumnNamesInFirstDataRow="True"
+          DTS:TextQualifier="_x0022_"
+          DTS:CodePage="65001"
+          DTS:ConnectionString="C:\Projects\LiveOnNY_OPO_Analytics\data\raw\Organ_Donation_and_Transplantation_Data_OTC_Outcome_Measures.csv">
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  
+  <!-- Variables -->
+  <DTS:Variables>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="RowCount_Overview_National">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="RowCount_OPO_POTR">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="RowCount_OTC_Outcomes">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="SourceFilePath">
+      <DTS:VariableValue DTS:DataType="8">C:\Projects\LiveOnNY_OPO_Analytics\data\raw\</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  
+  <!-- Control Flow -->
+  <DTS:Executables>
+    
+    <!-- Data Flow Task 1: Load Overview National -->
+    <DTS:Executable
+      DTS:refId="Package\DFT_Load_Overview_National"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{DFT-0001-0001-0001-000000000001}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:ObjectName="DFT_Load_Overview_National">
+      <DTS:ObjectData>
+        <pipeline version="1">
+          <components>
+            <!-- Flat File Source -->
+            <component refId="Package\DFT_Load_Overview_National\FF_Source" name="FF_Source" componentClassID="Microsoft.FlatFileSource">
+              <properties>
+                <property name="RetainNulls">false</property>
+                <property name="FileNameColumnName"></property>
+              </properties>
+              <connections>
+                <connection refId="Package\DFT_Load_Overview_National\FF_Source.Connections[FlatFileConnection]" connectionManagerRefId="Package.ConnectionManagers[FF_Overview_National]" name="FlatFileConnection"/>
+              </connections>
+              <outputs>
+                <output refId="Package\DFT_Load_Overview_National\FF_Source.Outputs[Flat File Source Output]" name="Flat File Source Output"/>
+                <output refId="Package\DFT_Load_Overview_National\FF_Source.Outputs[Flat File Source Error Output]" name="Flat File Source Error Output" isErrorOut="true"/>
+              </outputs>
+            </component>
+            
+            <!-- Derived Column: Add Audit Fields -->
+            <component refId="Package\DFT_Load_Overview_National\DC_Audit" name="DC_Audit" componentClassID="Microsoft.DerivedColumn">
+              <inputs>
+                <input refId="Package\DFT_Load_Overview_National\DC_Audit.Inputs[Derived Column Input]" name="Derived Column Input"/>
+              </inputs>
+              <outputs>
+                <output refId="Package\DFT_Load_Overview_National\DC_Audit.Outputs[Derived Column Output]" name="Derived Column Output">
+                  <outputColumns>
+                    <outputColumn refId="Package\DFT_Load_Overview_National\DC_Audit.Outputs[Derived Column Output].OutputColumns[source_file]" name="source_file" dataType="wstr" length="255" expression="&quot;Overview_National.csv&quot;"/>
+                    <outputColumn refId="Package\DFT_Load_Overview_National\DC_Audit.Outputs[Derived Column Output].OutputColumns[load_timestamp]" name="load_timestamp" dataType="dbTimeStamp2" expression="GETDATE()"/>
+                    <outputColumn refId="Package\DFT_Load_Overview_National\DC_Audit.Outputs[Derived Column Output].OutputColumns[source_system]" name="source_system" dataType="wstr" length="50" expression="&quot;HRSA&quot;"/>
+                  </outputColumns>
+                </output>
+              </outputs>
+            </component>
+            
+            <!-- Data Conversion -->
+            <component refId="Package\DFT_Load_Overview_National\Conv" name="Conv" componentClassID="Microsoft.DataConvert">
+              <inputs>
+                <input refId="Package\DFT_Load_Overview_National\Conv.Inputs[Data Conversion Input]" name="Data Conversion Input"/>
+              </inputs>
+              <outputs>
+                <output refId="Package\DFT_Load_Overview_National\Conv.Outputs[Data Conversion Output]" name="Data Conversion Output">
+                  <outputColumns>
+                    <outputColumn refId="Package\DFT_Load_Overview_National\Conv.Outputs[Data Conversion Output].OutputColumns[Year_INT]" name="Year_INT" dataType="i4"/>
+                    <outputColumn refId="Package\DFT_Load_Overview_National\Conv.Outputs[Data Conversion Output].OutputColumns[Deceased_INT]" name="Deceased_INT" dataType="i4"/>
+                  </outputColumns>
+                </output>
+              </outputs>
+            </component>
+            
+            <!-- OLE DB Destination -->
+            <component refId="Package\DFT_Load_Overview_National\OLE_Dest" name="OLE_Dest" componentClassID="Microsoft.OLEDBDestination">
+              <properties>
+                <property name="OpenRowset">[stg].[Overview_National]</property>
+                <property name="FastLoadKeepIdentity">false</property>
+                <property name="FastLoadKeepNulls">true</property>
+                <property name="FastLoadMaxInsertCommitSize">2147483647</property>
+                <property name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection refId="Package\DFT_Load_Overview_National\OLE_Dest.Connections[OleDbConnection]" connectionManagerRefId="Package.ConnectionManagers[LocalDB]" name="OleDbConnection"/>
+              </connections>
+              <inputs>
+                <input refId="Package\DFT_Load_Overview_National\OLE_Dest.Inputs[OLE DB Destination Input]" name="OLE DB Destination Input" errorRowDisposition="RedirectRow"/>
+              </inputs>
+            </component>
+            
+            <!-- Row Count -->
+            <component refId="Package\DFT_Load_Overview_National\RowCount" name="RowCount" componentClassID="Microsoft.RowCount">
+              <properties>
+                <property name="VariableName">User::RowCount_Overview_National</property>
+              </properties>
+            </component>
+          </components>
+          
+          <!-- Data Flow Paths -->
+          <paths>
+            <path refId="Package\DFT_Load_Overview_National.Paths[Path1]" name="Path1" startId="Package\DFT_Load_Overview_National\FF_Source.Outputs[Flat File Source Output]" endId="Package\DFT_Load_Overview_National\DC_Audit.Inputs[Derived Column Input]"/>
+            <path refId="Package\DFT_Load_Overview_National.Paths[Path2]" name="Path2" startId="Package\DFT_Load_Overview_National\DC_Audit.Outputs[Derived Column Output]" endId="Package\DFT_Load_Overview_National\Conv.Inputs[Data Conversion Input]"/>
+            <path refId="Package\DFT_Load_Overview_National.Paths[Path3]" name="Path3" startId="Package\DFT_Load_Overview_National\Conv.Outputs[Data Conversion Output]" endId="Package\DFT_Load_Overview_National\RowCount"/>
+            <path refId="Package\DFT_Load_Overview_National.Paths[Path4]" name="Path4" startId="Package\DFT_Load_Overview_National\RowCount" endId="Package\DFT_Load_Overview_National\OLE_Dest.Inputs[OLE DB Destination Input]"/>
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Data Flow Task 2: Load OPO POTR -->
+    <DTS:Executable
+      DTS:refId="Package\DFT_Load_OPO_POTR"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{DFT-0001-0001-0001-000000000002}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:ObjectName="DFT_Load_OPO_POTR">
+      <DTS:ObjectData>
+        <pipeline version="1">
+          <components>
+            <component refId="Package\DFT_Load_OPO_POTR\FF_Source" name="FF_Source" componentClassID="Microsoft.FlatFileSource">
+              <connections>
+                <connection refId="Package\DFT_Load_OPO_POTR\FF_Source.Connections[FlatFileConnection]" connectionManagerRefId="Package.ConnectionManagers[FF_OPO_POTR]" name="FlatFileConnection"/>
+              </connections>
+            </component>
+            <component refId="Package\DFT_Load_OPO_POTR\DC_Audit" name="DC_Audit" componentClassID="Microsoft.DerivedColumn"/>
+            <component refId="Package\DFT_Load_OPO_POTR\Conv" name="Conv" componentClassID="Microsoft.DataConvert"/>
+            <component refId="Package\DFT_Load_OPO_POTR\OLE_Dest" name="OLE_Dest" componentClassID="Microsoft.OLEDBDestination">
+              <properties>
+                <property name="OpenRowset">[stg].[OPO_POTR]</property>
+              </properties>
+            </component>
+          </components>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Data Flow Task 3: Load OTC Outcomes -->
+    <DTS:Executable
+      DTS:refId="Package\DFT_Load_OTC_Outcomes"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{DFT-0001-0001-0001-000000000003}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:ObjectName="DFT_Load_OTC_Outcomes">
+      <DTS:ObjectData>
+        <pipeline version="1">
+          <components>
+            <component refId="Package\DFT_Load_OTC_Outcomes\FF_Source" name="FF_Source" componentClassID="Microsoft.FlatFileSource">
+              <connections>
+                <connection refId="Package\DFT_Load_OTC_Outcomes\FF_Source.Connections[FlatFileConnection]" connectionManagerRefId="Package.ConnectionManagers[FF_OTC_Outcomes]" name="FlatFileConnection"/>
+              </connections>
+            </component>
+            <component refId="Package\DFT_Load_OTC_Outcomes\DC_Audit" name="DC_Audit" componentClassID="Microsoft.DerivedColumn"/>
+            <component refId="Package\DFT_Load_OTC_Outcomes\Conv" name="Conv" componentClassID="Microsoft.DataConvert"/>
+            <component refId="Package\DFT_Load_OTC_Outcomes\OLE_Dest" name="OLE_Dest" componentClassID="Microsoft.OLEDBDestination">
+              <properties>
+                <property name="OpenRowset">[stg].[OTC_Outcome_Measures]</property>
+              </properties>
+            </component>
+          </components>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+  </DTS:Executables>
+  
+  <!-- Precedence Constraints -->
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint DTS:From="Package\DFT_Load_Overview_National" DTS:To="Package\DFT_Load_OPO_POTR" DTS:ObjectName="Seq1"/>
+    <DTS:PrecedenceConstraint DTS:From="Package\DFT_Load_OPO_POTR" DTS:To="Package\DFT_Load_OTC_Outcomes" DTS:ObjectName="Seq2"/>
+  </DTS:PrecedenceConstraints>
+  
+</DTS:Executable>

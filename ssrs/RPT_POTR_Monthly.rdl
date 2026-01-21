@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+  <rd:ReportID>RPT-POTR-001</rd:ReportID>
+  
+  <Description>Procured Organ Transplant Rate (POTR) Monthly Report - HRSA Compliance</Description>
+  <Author>Allen Xu</Author>
+  
+  <!-- Data Sources -->
+  <DataSources>
+    <DataSource Name="LiveOnNY_DS">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString>Data Source=localhost;Initial Catalog=LiveOnNY_OPO_Analytics</ConnectString>
+        <IntegratedSecurity>true</IntegratedSecurity>
+      </ConnectionProperties>
+    </DataSource>
+  </DataSources>
+  
+  <!-- Report Parameters -->
+  <ReportParameters>
+    <ReportParameter Name="Year">
+      <DataType>Integer</DataType>
+      <DefaultValue><Values><Value>2024</Value></Values></DefaultValue>
+      <Prompt>Report Year</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="OrganType">
+      <DataType>String</DataType>
+      <DefaultValue><Values><Value>All</Value></Values></DefaultValue>
+      <Prompt>Organ Type</Prompt>
+      <ValidValues>
+        <ParameterValues>
+          <ParameterValue><Value>All</Value><Label>All Organs</Label></ParameterValue>
+          <ParameterValue><Value>Kidney</Value><Label>Kidney</Label></ParameterValue>
+          <ParameterValue><Value>Liver</Value><Label>Liver</Label></ParameterValue>
+          <ParameterValue><Value>Heart</Value><Label>Heart</Label></ParameterValue>
+          <ParameterValue><Value>Lung</Value><Label>Lung</Label></ParameterValue>
+        </ParameterValues>
+      </ValidValues>
+    </ReportParameter>
+  </ReportParameters>
+  
+  <!-- Datasets -->
+  <DataSets>
+    <DataSet Name="DS_POTR_Summary">
+      <Query>
+        <DataSourceName>LiveOnNY_DS</DataSourceName>
+        <CommandText>
+          SELECT 
+              Year,
+              OPO_Name_State,
+              Organ,
+              Procured_Organ_Transplant_Rate AS POTR_Rate,
+              CASE 
+                  WHEN Procured_Organ_Transplant_Rate >= 75 THEN 'Meets Threshold'
+                  ELSE 'Below Threshold - FLAG'
+              END AS Performance_Status,
+              RANK() OVER (PARTITION BY Organ ORDER BY Procured_Organ_Transplant_Rate DESC) AS Rank_By_Organ
+          FROM stg.OPO_POTR
+          WHERE Year = @Year
+            AND (@OrganType = 'All' OR Organ = @OrganType)
+            AND Procured_Organ_Transplant_Rate IS NOT NULL
+          ORDER BY Organ, Procured_Organ_Transplant_Rate DESC
+        </CommandText>
+        <QueryParameters>
+          <QueryParameter Name="@Year"><Value>=Parameters!Year.Value</Value></QueryParameter>
+          <QueryParameter Name="@OrganType"><Value>=Parameters!OrganType.Value</Value></QueryParameter>
+        </QueryParameters>
+      </Query>
+      <Fields>
+        <Field Name="Year"><DataField>Year</DataField></Field>
+        <Field Name="OPO_Name_State"><DataField>OPO_Name_State</DataField></Field>
+        <Field Name="Organ"><DataField>Organ</DataField></Field>
+        <Field Name="POTR_Rate"><DataField>POTR_Rate</DataField></Field>
+        <Field Name="Performance_Status"><DataField>Performance_Status</DataField></Field>
+        <Field Name="Rank_By_Organ"><DataField>Rank_By_Organ</DataField></Field>
+      </Fields>
+    </DataSet>
+    
+    <DataSet Name="DS_POTR_Flagged">
+      <Query>
+        <DataSourceName>LiveOnNY_DS</DataSourceName>
+        <CommandText>
+          -- OPOs below 75% threshold (regulatory concern)
+          SELECT 
+              OPO_Name_State,
+              Organ,
+              Procured_Organ_Transplant_Rate AS POTR_Rate,
+              75.0 - Procured_Organ_Transplant_Rate AS Gap_To_Threshold
+          FROM stg.OPO_POTR
+          WHERE Year = @Year
+            AND Procured_Organ_Transplant_Rate &lt; 75
+            AND Procured_Organ_Transplant_Rate IS NOT NULL
+          ORDER BY Gap_To_Threshold DESC
+        </CommandText>
+      </Query>
+    </DataSet>
+  </DataSets>
+  
+  <!-- Report Body -->
+  <Body>
+    <Height>11in</Height>
+    <ReportItems>
+      
+      <!-- Report Title -->
+      <Textbox Name="txtTitle">
+        <Top>0.25in</Top>
+        <Left>0.5in</Left>
+        <Height>0.5in</Height>
+        <Width>7in</Width>
+        <Value>Procured Organ Transplant Rate (POTR) Report</Value>
+        <Style>
+          <FontSize>18pt</FontSize>
+          <FontWeight>Bold</FontWeight>
+        </Style>
+      </Textbox>
+      
+      <!-- Subtitle -->
+      <Textbox Name="txtSubtitle">
+        <Top>0.75in</Top>
+        <Left>0.5in</Left>
+        <Height>0.3in</Height>
+        <Width>7in</Width>
+        <Value>=Parameters!Year.Value &amp; " - " &amp; Parameters!OrganType.Value &amp; " | Generated: " &amp; Now()</Value>
+        <Style>
+          <FontSize>10pt</FontSize>
+          <Color>Gray</Color>
+        </Style>
+      </Textbox>
+      
+      <!-- Main Data Table -->
+      <Tablix Name="tblPOTR">
+        <Top>1.25in</Top>
+        <Left>0.5in</Left>
+        <Height>5in</Height>
+        <Width>7in</Width>
+        <DataSetName>DS_POTR_Summary</DataSetName>
+        <TablixBody>
+          <TablixColumns>
+            <TablixColumn><Width>0.5in</Width></TablixColumn>
+            <TablixColumn><Width>2.5in</Width></TablixColumn>
+            <TablixColumn><Width>1in</Width></TablixColumn>
+            <TablixColumn><Width>1in</Width></TablixColumn>
+            <TablixColumn><Width>1.5in</Width></TablixColumn>
+          </TablixColumns>
+          <TablixRows>
+            <!-- Header Row -->
+            <TablixRow>
+              <Height>0.3in</Height>
+              <TablixCells>
+                <TablixCell><CellContents><Textbox><Value>Rank</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox><Value>OPO Name (State)</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox><Value>Organ</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox><Value>POTR %</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox><Value>Status</Value></Textbox></CellContents></TablixCell>
+              </TablixCells>
+            </TablixRow>
+            <!-- Detail Row -->
+            <TablixRow>
+              <Height>0.25in</Height>
+              <TablixCells>
+                <TablixCell><CellContents><Textbox><Value>=Fields!Rank_By_Organ.Value</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox><Value>=Fields!OPO_Name_State.Value</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox><Value>=Fields!Organ.Value</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox><Value>=Format(Fields!POTR_Rate.Value, "0.0") &amp; "%"</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox><Value>=Fields!Performance_Status.Value</Value>
+                  <Style>
+                    <BackgroundColor>=IIF(Fields!Performance_Status.Value = "Below Threshold - FLAG", "LightCoral", "White")</BackgroundColor>
+                  </Style>
+                </Textbox></CellContents></TablixCell>
+              </TablixCells>
+            </TablixRow>
+          </TablixRows>
+        </TablixBody>
+        <TablixColumnHierarchy>
+          <TablixMembers>
+            <TablixMember/><TablixMember/><TablixMember/><TablixMember/><TablixMember/>
+          </TablixMembers>
+        </TablixColumnHierarchy>
+        <TablixRowHierarchy>
+          <TablixMembers>
+            <TablixMember><KeepWithGroup>After</KeepWithGroup></TablixMember>
+            <TablixMember>
+              <Group Name="DetailGroup"/>
+            </TablixMember>
+          </TablixMembers>
+        </TablixRowHierarchy>
+      </Tablix>
+      
+      <!-- Flagged OPOs Section -->
+      <Textbox Name="txtFlaggedHeader">
+        <Top>6.5in</Top>
+        <Left>0.5in</Left>
+        <Height>0.4in</Height>
+        <Width>7in</Width>
+        <Value>⚠️ OPOs Below 75% Threshold (Requires Review)</Value>
+        <Style>
+          <FontSize>12pt</FontSize>
+          <FontWeight>Bold</FontWeight>
+          <Color>DarkRed</Color>
+        </Style>
+      </Textbox>
+      
+    </ReportItems>
+  </Body>
+  
+  <!-- Page Settings -->
+  <Page>
+    <PageHeight>11in</PageHeight>
+    <PageWidth>8.5in</PageWidth>
+    <LeftMargin>0.5in</LeftMargin>
+    <RightMargin>0.5in</RightMargin>
+    <TopMargin>0.5in</TopMargin>
+    <BottomMargin>0.5in</BottomMargin>
+  </Page>
+  
+  <!-- Page Footer -->
+  <PageFooter>
+    <Height>0.5in</Height>
+    <ReportItems>
+      <Textbox Name="txtFooter">
+        <Top>0.1in</Top>
+        <Left>0.5in</Left>
+        <Value>LiveOnNY OPO Analytics | Page =Globals!PageNumber of =Globals!TotalPages | Data Source: HRSA</Value>
+        <Style><FontSize>8pt</FontSize><Color>Gray</Color></Style>
+      </Textbox>
+    </ReportItems>
+  </PageFooter>
+  
+</Report>

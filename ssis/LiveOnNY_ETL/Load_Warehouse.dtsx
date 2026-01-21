@@ -1,0 +1,326 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/21/2026 10:00:00 AM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="YOURCOMPUTERNAME"
+  DTS:CreatorName="Allen Xu"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-000000000004}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5314.0"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Load_Warehouse"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{44444444-4444-4444-4444-444444444444}">
+  
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+  
+  <!-- Connection Managers -->
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[LocalDB]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{CONN-0004-0001-0001-000000000001}"
+      DTS:ObjectName="LocalDB">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=LiveOnNY_OPO_Analytics;Provider=SQLNCLI11.1;Integrated Security=SSPI;"/>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  
+  <!-- Variables -->
+  <DTS:Variables>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="RowCount_Dim_Organ">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="RowCount_Dim_OPO">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="RowCount_Fact_OPO_Performance">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="RowCount_Fact_Center_Outcomes">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="ErrorRowCount">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  
+  <!-- Control Flow -->
+  <DTS:Executables>
+    
+    <!-- Sequence Container: Load Dimensions -->
+    <DTS:Executable
+      DTS:refId="Package\SEQ_Load_Dimensions"
+      DTS:CreationName="STOCK:SEQUENCE"
+      DTS:DTSID="{SEQ-0001-0001-0001-000000000001}"
+      DTS:ExecutableType="STOCK:SEQUENCE"
+      DTS:ObjectName="SEQ_Load_Dimensions"
+      DTS:Description="Load all dimension tables before facts">
+      
+      <DTS:Executables>
+        
+        <!-- DFT: Load Dim_Organ -->
+        <DTS:Executable
+          DTS:refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_Organ"
+          DTS:CreationName="Microsoft.Pipeline"
+          DTS:DTSID="{DFT-0004-0001-0001-000000000001}"
+          DTS:ExecutableType="Microsoft.Pipeline"
+          DTS:ObjectName="DFT_Load_Dim_Organ">
+          <DTS:ObjectData>
+            <pipeline version="1">
+              <components>
+                <!-- Source: Distinct Organs from Staging -->
+                <component refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_Organ\OLE_Source" name="OLE_Source" componentClassID="Microsoft.OLEDBSource">
+                  <properties>
+                    <property name="SqlCommand">
+                      SELECT DISTINCT Organ AS organ_name, Organ AS organ_code,
+                             CASE WHEN Organ IN ('Heart','Kidney','Liver','Lung','Pancreas') THEN 'Solid Organ'
+                                  WHEN Organ LIKE '%-%' THEN 'Multi-Organ' ELSE 'Other' END AS organ_category
+                      FROM stg.Overview_National WHERE Organ IS NOT NULL
+                    </property>
+                  </properties>
+                </component>
+                
+                <!-- Lookup: Check if exists -->
+                <component refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_Organ\LKP_Existing" name="LKP_Existing" componentClassID="Microsoft.Lookup">
+                  <properties>
+                    <property name="SqlCommand">SELECT organ_key, organ_code FROM dw.Dim_Organ</property>
+                    <property name="NoMatchBehavior">SendToNoMatchOutput</property>
+                    <property name="CacheType">Full</property>
+                  </properties>
+                </component>
+                
+                <!-- Destination: Insert new organs -->
+                <component refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_Organ\OLE_Dest" name="OLE_Dest" componentClassID="Microsoft.OLEDBDestination">
+                  <properties>
+                    <property name="OpenRowset">[dw].[Dim_Organ]</property>
+                  </properties>
+                </component>
+              </components>
+            </pipeline>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        
+        <!-- DFT: Load Dim_OPO (SCD Type 2) -->
+        <DTS:Executable
+          DTS:refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO"
+          DTS:CreationName="Microsoft.Pipeline"
+          DTS:DTSID="{DFT-0004-0001-0001-000000000002}"
+          DTS:ExecutableType="Microsoft.Pipeline"
+          DTS:ObjectName="DFT_Load_Dim_OPO">
+          <DTS:ObjectData>
+            <pipeline version="1">
+              <components>
+                <!-- Source: Distinct OPOs from Staging -->
+                <component refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO\OLE_Source" name="OLE_Source" componentClassID="Microsoft.OLEDBSource">
+                  <properties>
+                    <property name="SqlCommand">
+                      SELECT DISTINCT 
+                             OPO_Name_State AS opo_full_name_with_state,
+                             LEFT(OPO_Name_State, CHARINDEX('(', OPO_Name_State) - 2) AS opo_name,
+                             SUBSTRING(OPO_Name_State, CHARINDEX('(', OPO_Name_State)+1, 2) AS opo_state_code
+                      FROM stg.OPO_POTR WHERE OPO_Name_State IS NOT NULL
+                    </property>
+                  </properties>
+                </component>
+                
+                <!-- SCD Transform -->
+                <component refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO\SCD" name="SCD" componentClassID="Microsoft.ScdTransform">
+                  <properties>
+                    <property name="CurrentRowWhere">is_current = 1</property>
+                    <property name="EnableInferredMember">False</property>
+                    <property name="IncomingRowChangeType">1</property>
+                    <property name="SqlCommand">SELECT * FROM dw.Dim_OPO WHERE is_current = 1</property>
+                  </properties>
+                  <inputs>
+                    <input refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO\SCD.Inputs[Input]" name="Input">
+                      <inputColumns>
+                        <inputColumn refId="opo_full_name_with_state" cachedName="opo_full_name_with_state" lineageId="100">
+                          <properties>
+                            <property name="InputColumnType">0</property><!-- Business Key -->
+                          </properties>
+                        </inputColumn>
+                        <inputColumn refId="opo_name" cachedName="opo_name" lineageId="101">
+                          <properties>
+                            <property name="InputColumnType">2</property><!-- Historical Attribute -->
+                          </properties>
+                        </inputColumn>
+                      </inputColumns>
+                    </input>
+                  </inputs>
+                  <outputs>
+                    <output refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO\SCD.Outputs[New Output]" name="New Output"/>
+                    <output refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO\SCD.Outputs[Historical Attribute Updates Output]" name="Historical Attribute Updates Output"/>
+                    <output refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO\SCD.Outputs[Unchanged Output]" name="Unchanged Output"/>
+                  </outputs>
+                </component>
+                
+                <!-- Destination: New Records -->
+                <component refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO\OLE_Dest_New" name="OLE_Dest_New" componentClassID="Microsoft.OLEDBDestination">
+                  <properties>
+                    <property name="OpenRowset">[dw].[Dim_OPO]</property>
+                  </properties>
+                </component>
+                
+                <!-- OLE DB Command: Expire Old Records -->
+                <component refId="Package\SEQ_Load_Dimensions\DFT_Load_Dim_OPO\CMD_Expire" name="CMD_Expire" componentClassID="Microsoft.OLEDBCommand">
+                  <properties>
+                    <property name="SqlCommand">UPDATE dw.Dim_OPO SET end_date = GETDATE()-1, is_current = 0 WHERE opo_key = ?</property>
+                  </properties>
+                </component>
+              </components>
+            </pipeline>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        
+      </DTS:Executables>
+    </DTS:Executable>
+    
+    <!-- Sequence Container: Load Facts -->
+    <DTS:Executable
+      DTS:refId="Package\SEQ_Load_Facts"
+      DTS:CreationName="STOCK:SEQUENCE"
+      DTS:DTSID="{SEQ-0001-0001-0001-000000000002}"
+      DTS:ExecutableType="STOCK:SEQUENCE"
+      DTS:ObjectName="SEQ_Load_Facts"
+      DTS:Description="Load fact tables with dimension lookups">
+      
+      <DTS:Executables>
+        
+        <!-- DFT: Load Fact_OPO_Performance -->
+        <DTS:Executable
+          DTS:refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance"
+          DTS:CreationName="Microsoft.Pipeline"
+          DTS:DTSID="{DFT-0004-0002-0001-000000000001}"
+          DTS:ExecutableType="Microsoft.Pipeline"
+          DTS:ObjectName="DFT_Load_Fact_OPO_Performance">
+          <DTS:ObjectData>
+            <pipeline version="1">
+              <components>
+                <!-- Source: Staging OPO POTR -->
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance\OLE_Source" name="OLE_Source" componentClassID="Microsoft.OLEDBSource">
+                  <properties>
+                    <property name="SqlCommand">
+                      SELECT Year, OPO_Name_State, Organ, Procured_Organ_Transplant_Rate
+                      FROM stg.OPO_POTR WHERE Procured_Organ_Transplant_Rate IS NOT NULL
+                    </property>
+                  </properties>
+                </component>
+                
+                <!-- Derived Column: Create date_key -->
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance\DC_DateKey" name="DC_DateKey" componentClassID="Microsoft.DerivedColumn">
+                  <outputs>
+                    <output refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance\DC_DateKey.Outputs[Output]" name="Output">
+                      <outputColumns>
+                        <outputColumn name="date_key" dataType="i4" expression="Year * 10000 + 101"/>
+                      </outputColumns>
+                    </output>
+                  </outputs>
+                </component>
+                
+                <!-- Lookup: Dim_Date -->
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance\LKP_Date" name="LKP_Date" componentClassID="Microsoft.Lookup">
+                  <properties>
+                    <property name="SqlCommand">SELECT date_key FROM dw.Dim_Date</property>
+                    <property name="NoMatchBehavior">FailComponent</property>
+                  </properties>
+                </component>
+                
+                <!-- Lookup: Dim_OPO -->
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance\LKP_OPO" name="LKP_OPO" componentClassID="Microsoft.Lookup">
+                  <properties>
+                    <property name="SqlCommand">SELECT opo_key, opo_full_name_with_state, opo_code FROM dw.Dim_OPO WHERE is_current = 1</property>
+                    <property name="NoMatchBehavior">RedirectToNoMatchOutput</property>
+                  </properties>
+                </component>
+                
+                <!-- Lookup: Dim_Organ -->
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance\LKP_Organ" name="LKP_Organ" componentClassID="Microsoft.Lookup">
+                  <properties>
+                    <property name="SqlCommand">SELECT organ_key, organ_name FROM dw.Dim_Organ</property>
+                    <property name="NoMatchBehavior">RedirectToNoMatchOutput</property>
+                  </properties>
+                </component>
+                
+                <!-- Destination: Fact Table -->
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance\OLE_Dest" name="OLE_Dest" componentClassID="Microsoft.OLEDBDestination">
+                  <properties>
+                    <property name="OpenRowset">[dw].[Fact_OPO_Performance]</property>
+                  </properties>
+                </component>
+                
+                <!-- Error Destination -->
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_OPO_Performance\OLE_Error" name="OLE_Error" componentClassID="Microsoft.OLEDBDestination">
+                  <properties>
+                    <property name="OpenRowset">[stg].[ETL_Error_Rows]</property>
+                  </properties>
+                </component>
+              </components>
+            </pipeline>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        
+        <!-- DFT: Load Fact_Center_Outcomes -->
+        <DTS:Executable
+          DTS:refId="Package\SEQ_Load_Facts\DFT_Load_Fact_Center_Outcomes"
+          DTS:CreationName="Microsoft.Pipeline"
+          DTS:DTSID="{DFT-0004-0002-0001-000000000002}"
+          DTS:ExecutableType="Microsoft.Pipeline"
+          DTS:ObjectName="DFT_Load_Fact_Center_Outcomes">
+          <DTS:ObjectData>
+            <pipeline version="1">
+              <components>
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_Center_Outcomes\OLE_Source" name="OLE_Source" componentClassID="Microsoft.OLEDBSource">
+                  <properties>
+                    <property name="SqlCommand">
+                      SELECT OTC_Name_State, Type, Organ_Transplanted,
+                             Pct_Functioning_Graft_30_Days, Pct_Functioning_Graft_1_Year,
+                             Pct_Patients_Alive_30_Days, Pct_Patients_Alive_1_Year
+                      FROM stg.OTC_Outcome_Measures
+                    </property>
+                  </properties>
+                </component>
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_Center_Outcomes\LKP_Center" name="LKP_Center" componentClassID="Microsoft.Lookup"/>
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_Center_Outcomes\LKP_DonorType" name="LKP_DonorType" componentClassID="Microsoft.Lookup"/>
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_Center_Outcomes\LKP_Organ" name="LKP_Organ" componentClassID="Microsoft.Lookup"/>
+                <component refId="Package\SEQ_Load_Facts\DFT_Load_Fact_Center_Outcomes\OLE_Dest" name="OLE_Dest" componentClassID="Microsoft.OLEDBDestination">
+                  <properties>
+                    <property name="OpenRowset">[dw].[Fact_Center_Outcomes]</property>
+                  </properties>
+                </component>
+              </components>
+            </pipeline>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        
+      </DTS:Executables>
+    </DTS:Executable>
+    
+    <!-- SQL Task: Update Statistics -->
+    <DTS:Executable
+      DTS:refId="Package\SQL_Update_Statistics"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{TASK-0004-0001-0001-000000000001}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:ObjectName="SQL_Update_Statistics">
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{CONN-0004-0001-0001-000000000001}"
+          SQLTask:SqlStatementSource="UPDATE STATISTICS dw.Fact_OPO_Performance; UPDATE STATISTICS dw.Fact_Center_Outcomes;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask"/>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+  </DTS:Executables>
+  
+  <!-- Precedence Constraints -->
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint DTS:From="Package\SEQ_Load_Dimensions" DTS:To="Package\SEQ_Load_Facts" DTS:ObjectName="Dims_Then_Facts"/>
+    <DTS:PrecedenceConstraint DTS:From="Package\SEQ_Load_Facts" DTS:To="Package\SQL_Update_Statistics" DTS:ObjectName="UpdateStats"/>
+  </DTS:PrecedenceConstraints>
+  
+</DTS:Executable>

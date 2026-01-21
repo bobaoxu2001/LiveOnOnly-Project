@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+  <rd:ReportID>RPT-EXEC-001</rd:ReportID>
+  
+  <Description>Executive Summary - Monthly KPI Dashboard (Print Format)</Description>
+  <Author>Allen Xu</Author>
+  
+  <DataSources>
+    <DataSource Name="LiveOnNY_DS">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString>Data Source=localhost;Initial Catalog=LiveOnNY_OPO_Analytics</ConnectString>
+        <IntegratedSecurity>true</IntegratedSecurity>
+      </ConnectionProperties>
+    </DataSource>
+  </DataSources>
+  
+  <ReportParameters>
+    <ReportParameter Name="Year">
+      <DataType>Integer</DataType>
+      <DefaultValue><Values><Value>2024</Value></Values></DefaultValue>
+      <Prompt>Report Year</Prompt>
+    </ReportParameter>
+  </ReportParameters>
+  
+  <DataSets>
+    <!-- KPI Summary Dataset -->
+    <DataSet Name="DS_KPI_Summary">
+      <Query>
+        <DataSourceName>LiveOnNY_DS</DataSourceName>
+        <CommandText>
+          SELECT 
+              'Total Deceased Donors' AS Metric,
+              SUM(Deceased_Organ_Donors_Recovered) AS Current_Value,
+              LAG(SUM(Deceased_Organ_Donors_Recovered)) OVER (ORDER BY Year) AS Prior_Value,
+              CAST((SUM(Deceased_Organ_Donors_Recovered) - LAG(SUM(Deceased_Organ_Donors_Recovered)) OVER (ORDER BY Year)) * 100.0 
+                   / NULLIF(LAG(SUM(Deceased_Organ_Donors_Recovered)) OVER (ORDER BY Year), 0) AS DECIMAL(5,1)) AS YoY_Change
+          FROM stg.Overview_National
+          WHERE Year = @Year AND Organ = 'All'
+          GROUP BY Year
+          
+          UNION ALL
+          
+          SELECT 
+              'Total Transplants' AS Metric,
+              SUM(Deceased_Donor_Transplant_Recipients + ISNULL(Living_Donor_Transplant_Recipients, 0)) AS Current_Value,
+              NULL AS Prior_Value,
+              NULL AS YoY_Change
+          FROM stg.Overview_National
+          WHERE Year = @Year AND Organ = 'All'
+          
+          UNION ALL
+          
+          SELECT 
+              'Living Donors' AS Metric,
+              SUM(Living_Organ_Donors_Recovered) AS Current_Value,
+              NULL AS Prior_Value,
+              NULL AS YoY_Change
+          FROM stg.Overview_National
+          WHERE Year = @Year AND Organ = 'All'
+          
+          UNION ALL
+          
+          SELECT 
+              'Avg POTR (Kidney)' AS Metric,
+              CAST(AVG(Procured_Organ_Transplant_Rate) AS INT) AS Current_Value,
+              NULL AS Prior_Value,
+              NULL AS YoY_Change
+          FROM stg.OPO_POTR
+          WHERE Year = @Year AND Organ = 'Kidney'
+        </CommandText>
+      </Query>
+    </DataSet>
+    
+    <!-- Top Performing OPOs -->
+    <DataSet Name="DS_Top_OPOs">
+      <Query>
+        <DataSourceName>LiveOnNY_DS</DataSourceName>
+        <CommandText>
+          SELECT TOP 5
+              OPO_Name_State,
+              Organ,
+              Procured_Organ_Transplant_Rate AS POTR
+          FROM stg.OPO_POTR
+          WHERE Year = @Year AND Organ = 'Kidney'
+          ORDER BY Procured_Organ_Transplant_Rate DESC
+        </CommandText>
+      </Query>
+    </DataSet>
+    
+    <!-- Quality Alerts -->
+    <DataSet Name="DS_Quality_Alerts">
+      <Query>
+        <DataSourceName>LiveOnNY_DS</DataSourceName>
+        <CommandText>
+          SELECT 
+              OPO_Name_State AS Entity,
+              Organ,
+              Procured_Organ_Transplant_Rate AS Value,
+              'Below 75% POTR Threshold' AS Alert_Type
+          FROM stg.OPO_POTR
+          WHERE Year = @Year 
+            AND Procured_Organ_Transplant_Rate &lt; 75
+            AND Procured_Organ_Transplant_Rate IS NOT NULL
+          ORDER BY Procured_Organ_Transplant_Rate
+        </CommandText>
+      </Query>
+    </DataSet>
+  </DataSets>
+  
+  <Body>
+    <Height>10in</Height>
+    <ReportItems>
+      
+      <!-- Header -->
+      <Textbox Name="txtTitle">
+        <Top>0.2in</Top><Left>0.5in</Left><Height>0.5in</Height><Width>7in</Width>
+        <Value>LiveOnNY - Executive Summary</Value>
+        <Style><FontSize>20pt</FontSize><FontWeight>Bold</FontWeight></Style>
+      </Textbox>
+      
+      <Textbox Name="txtPeriod">
+        <Top>0.7in</Top><Left>0.5in</Left><Height>0.3in</Height><Width>7in</Width>
+        <Value>="Year: " &amp; Parameters!Year.Value &amp; " | Report Generated: " &amp; Format(Now(), "MMMM d, yyyy h:mm tt")</Value>
+        <Style><FontSize>10pt</FontSize><Color>#666666</Color></Style>
+      </Textbox>
+      
+      <!-- KPI Cards Section -->
+      <Rectangle Name="KPI_Section">
+        <Top>1.2in</Top><Left>0.5in</Left><Height>1.5in</Height><Width>7in</Width>
+        <Style><BorderStyle><Default>Solid</Default></BorderStyle><BorderWidth><Default>1pt</Default></BorderWidth></Style>
+        <ReportItems>
+          <Textbox Name="txtKPIHeader">
+            <Top>0.1in</Top><Left>0.2in</Left><Height>0.3in</Height><Width>2in</Width>
+            <Value>Key Performance Indicators</Value>
+            <Style><FontSize>12pt</FontSize><FontWeight>Bold</FontWeight></Style>
+          </Textbox>
+          
+          <Tablix Name="tblKPI">
+            <Top>0.5in</Top><Left>0.2in</Left><Height>0.8in</Height><Width>6.5in</Width>
+            <DataSetName>DS_KPI_Summary</DataSetName>
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn><Width>2in</Width></TablixColumn>
+                <TablixColumn><Width>1.5in</Width></TablixColumn>
+                <TablixColumn><Width>1.5in</Width></TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.25in</Height>
+                  <TablixCells>
+                    <TablixCell><CellContents><Textbox><Value>=Fields!Metric.Value</Value></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox><Value>=Format(Fields!Current_Value.Value, "#,##0")</Value>
+                      <Style><FontWeight>Bold</FontWeight><FontSize>14pt</FontSize></Style>
+                    </Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox>
+                      <Value>=IIF(IsNothing(Fields!YoY_Change.Value), "", 
+                             IIF(Fields!YoY_Change.Value > 0, "↑ ", "↓ ") &amp; Format(Fields!YoY_Change.Value, "0.0") &amp; "% YoY")</Value>
+                      <Style><Color>=IIF(Fields!YoY_Change.Value > 0, "Green", "Red")</Color></Style>
+                    </Textbox></CellContents></TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+          </Tablix>
+        </ReportItems>
+      </Rectangle>
+      
+      <!-- Top Performing OPOs -->
+      <Rectangle Name="TopOPO_Section">
+        <Top>3in</Top><Left>0.5in</Left><Height>2in</Height><Width>3.25in</Width>
+        <Style><BorderStyle><Default>Solid</Default></BorderStyle></Style>
+        <ReportItems>
+          <Textbox Name="txtTopOPOHeader">
+            <Value>🏆 Top 5 OPOs (Kidney POTR)</Value>
+            <Style><FontSize>11pt</FontSize><FontWeight>Bold</FontWeight></Style>
+          </Textbox>
+          <Tablix Name="tblTopOPO">
+            <DataSetName>DS_Top_OPOs</DataSetName>
+          </Tablix>
+        </ReportItems>
+      </Rectangle>
+      
+      <!-- Quality Alerts -->
+      <Rectangle Name="Alerts_Section">
+        <Top>3in</Top><Left>4in</Left><Height>2in</Height><Width>3.5in</Width>
+        <Style><BorderStyle><Default>Solid</Default></BorderStyle><BackgroundColor>#FFF3CD</BackgroundColor></Style>
+        <ReportItems>
+          <Textbox Name="txtAlertsHeader">
+            <Value>⚠️ Quality Alerts</Value>
+            <Style><FontSize>11pt</FontSize><FontWeight>Bold</FontWeight><Color>#856404</Color></Style>
+          </Textbox>
+          <Tablix Name="tblAlerts">
+            <DataSetName>DS_Quality_Alerts</DataSetName>
+          </Tablix>
+        </ReportItems>
+      </Rectangle>
+      
+      <!-- Data Governance Note -->
+      <Textbox Name="txtGovernance">
+        <Top>5.5in</Top><Left>0.5in</Left><Height>0.5in</Height><Width>7in</Width>
+        <Value>Data Source: HRSA Organ Donation and Transplantation Data | Last Refresh: December 15, 2025
+Data Lineage: HRSA CSV → SSIS ETL → SQL Server Staging → Validated → Warehouse → This Report
+Governance: Full audit trail available in stg.Load_History | Contact: data-team@liveonny.org</Value>
+        <Style><FontSize>8pt</FontSize><Color>#888888</Color></Style>
+      </Textbox>
+      
+    </ReportItems>
+  </Body>
+  
+  <Page>
+    <PageHeight>11in</PageHeight>
+    <PageWidth>8.5in</PageWidth>
+    <LeftMargin>0.5in</LeftMargin>
+    <RightMargin>0.5in</RightMargin>
+    <TopMargin>0.5in</TopMargin>
+    <BottomMargin>0.5in</BottomMargin>
+  </Page>
+  
+</Report>

@@ -1,0 +1,236 @@
+{
+  "name": "LiveOnNY_OPO_Analytics",
+  "description": "Star schema data model for organ procurement analytics",
+  "author": "Allen Xu",
+  "compatibilityLevel": 1550,
+  "model": {
+    "tables": [
+      {
+        "name": "Dim_Date",
+        "columns": [
+          {"name": "date_key", "dataType": "int64", "isKey": true},
+          {"name": "full_date", "dataType": "dateTime"},
+          {"name": "year", "dataType": "int64"},
+          {"name": "quarter", "dataType": "int64"},
+          {"name": "month", "dataType": "int64"},
+          {"name": "month_name", "dataType": "string"},
+          {"name": "day_of_week", "dataType": "int64"},
+          {"name": "is_weekend", "dataType": "boolean"},
+          {"name": "fiscal_year", "dataType": "int64"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Dim_Date"}}]
+      },
+      {
+        "name": "Dim_OPO",
+        "columns": [
+          {"name": "opo_key", "dataType": "int64", "isKey": true},
+          {"name": "opo_code", "dataType": "string"},
+          {"name": "opo_name", "dataType": "string"},
+          {"name": "opo_full_name_with_state", "dataType": "string"},
+          {"name": "state_code", "dataType": "string"},
+          {"name": "region", "dataType": "string"},
+          {"name": "is_current", "dataType": "boolean"},
+          {"name": "valid_from", "dataType": "dateTime"},
+          {"name": "valid_to", "dataType": "dateTime"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Dim_OPO WHERE is_current = 1"}}]
+      },
+      {
+        "name": "Dim_Organ",
+        "columns": [
+          {"name": "organ_key", "dataType": "int64", "isKey": true},
+          {"name": "organ_name", "dataType": "string"},
+          {"name": "organ_category", "dataType": "string"},
+          {"name": "is_vital", "dataType": "boolean"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Dim_Organ"}}]
+      },
+      {
+        "name": "Dim_Transplant_Center",
+        "columns": [
+          {"name": "center_key", "dataType": "int64", "isKey": true},
+          {"name": "center_code", "dataType": "string"},
+          {"name": "center_name", "dataType": "string"},
+          {"name": "center_full_name_with_state", "dataType": "string"},
+          {"name": "state_code", "dataType": "string"},
+          {"name": "is_current", "dataType": "boolean"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Dim_Transplant_Center WHERE is_current = 1"}}]
+      },
+      {
+        "name": "Dim_Geography_State",
+        "columns": [
+          {"name": "state_key", "dataType": "int64", "isKey": true},
+          {"name": "state_code", "dataType": "string"},
+          {"name": "state_name", "dataType": "string"},
+          {"name": "region", "dataType": "string"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Dim_Geography_State"}}]
+      },
+      {
+        "name": "Fact_OPO_Performance",
+        "columns": [
+          {"name": "performance_key", "dataType": "int64", "isKey": true},
+          {"name": "date_key", "dataType": "int64"},
+          {"name": "opo_key", "dataType": "int64"},
+          {"name": "organ_key", "dataType": "int64"},
+          {"name": "organs_procured", "dataType": "int64"},
+          {"name": "organs_transplanted", "dataType": "int64"},
+          {"name": "procured_organ_transplant_rate", "dataType": "double"},
+          {"name": "load_timestamp", "dataType": "dateTime"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Fact_OPO_Performance"}}]
+      },
+      {
+        "name": "Fact_Organ_Donation",
+        "columns": [
+          {"name": "donation_key", "dataType": "int64", "isKey": true},
+          {"name": "date_key", "dataType": "int64"},
+          {"name": "state_key", "dataType": "int64"},
+          {"name": "organ_key", "dataType": "int64"},
+          {"name": "donor_type_key", "dataType": "int64"},
+          {"name": "donors_recovered", "dataType": "int64"},
+          {"name": "organs_recovered", "dataType": "int64"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Fact_Organ_Donation"}}]
+      },
+      {
+        "name": "Fact_Transplant",
+        "columns": [
+          {"name": "transplant_key", "dataType": "int64", "isKey": true},
+          {"name": "date_key", "dataType": "int64"},
+          {"name": "center_key", "dataType": "int64"},
+          {"name": "organ_key", "dataType": "int64"},
+          {"name": "donor_type_key", "dataType": "int64"},
+          {"name": "transplants_performed", "dataType": "int64"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Fact_Transplant"}}]
+      },
+      {
+        "name": "Fact_Waitlist",
+        "columns": [
+          {"name": "waitlist_key", "dataType": "int64", "isKey": true},
+          {"name": "date_key", "dataType": "int64"},
+          {"name": "center_key", "dataType": "int64"},
+          {"name": "organ_key", "dataType": "int64"},
+          {"name": "candidates_added", "dataType": "int64"},
+          {"name": "registrations_added", "dataType": "int64"},
+          {"name": "deaths_on_waitlist", "dataType": "int64"},
+          {"name": "median_days_to_transplant", "dataType": "double"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Fact_Waitlist"}}]
+      },
+      {
+        "name": "Fact_Center_Outcomes",
+        "columns": [
+          {"name": "outcome_key", "dataType": "int64", "isKey": true},
+          {"name": "date_key", "dataType": "int64"},
+          {"name": "center_key", "dataType": "int64"},
+          {"name": "organ_key", "dataType": "int64"},
+          {"name": "donor_type_key", "dataType": "int64"},
+          {"name": "patient_survival_30d_pct", "dataType": "double"},
+          {"name": "patient_survival_1y_pct", "dataType": "double"},
+          {"name": "graft_survival_30d_pct", "dataType": "double"},
+          {"name": "graft_survival_1y_pct", "dataType": "double"}
+        ],
+        "partitions": [{"source": {"type": "query", "query": "SELECT * FROM dw.Fact_Center_Outcomes"}}]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "Fact_OPO_Performance_to_Dim_Date",
+        "fromTable": "Fact_OPO_Performance",
+        "fromColumn": "date_key",
+        "toTable": "Dim_Date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "Fact_OPO_Performance_to_Dim_OPO",
+        "fromTable": "Fact_OPO_Performance",
+        "fromColumn": "opo_key",
+        "toTable": "Dim_OPO",
+        "toColumn": "opo_key"
+      },
+      {
+        "name": "Fact_OPO_Performance_to_Dim_Organ",
+        "fromTable": "Fact_OPO_Performance",
+        "fromColumn": "organ_key",
+        "toTable": "Dim_Organ",
+        "toColumn": "organ_key"
+      },
+      {
+        "name": "Fact_Organ_Donation_to_Dim_Date",
+        "fromTable": "Fact_Organ_Donation",
+        "fromColumn": "date_key",
+        "toTable": "Dim_Date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "Fact_Organ_Donation_to_Dim_State",
+        "fromTable": "Fact_Organ_Donation",
+        "fromColumn": "state_key",
+        "toTable": "Dim_Geography_State",
+        "toColumn": "state_key"
+      },
+      {
+        "name": "Fact_Transplant_to_Dim_Date",
+        "fromTable": "Fact_Transplant",
+        "fromColumn": "date_key",
+        "toTable": "Dim_Date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "Fact_Transplant_to_Dim_Center",
+        "fromTable": "Fact_Transplant",
+        "fromColumn": "center_key",
+        "toTable": "Dim_Transplant_Center",
+        "toColumn": "center_key"
+      },
+      {
+        "name": "Fact_Waitlist_to_Dim_Date",
+        "fromTable": "Fact_Waitlist",
+        "fromColumn": "date_key",
+        "toTable": "Dim_Date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "Fact_Waitlist_to_Dim_Center",
+        "fromTable": "Fact_Waitlist",
+        "fromColumn": "center_key",
+        "toTable": "Dim_Transplant_Center",
+        "toColumn": "center_key"
+      },
+      {
+        "name": "Fact_Center_Outcomes_to_Dim_Date",
+        "fromTable": "Fact_Center_Outcomes",
+        "fromColumn": "date_key",
+        "toTable": "Dim_Date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "Fact_Center_Outcomes_to_Dim_Center",
+        "fromTable": "Fact_Center_Outcomes",
+        "fromColumn": "center_key",
+        "toTable": "Dim_Transplant_Center",
+        "toColumn": "center_key"
+      }
+    ],
+    "roles": [
+      {
+        "name": "OPO_Operations",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {"name": "Dim_OPO", "filterExpression": "[opo_code] = USERPRINCIPALNAME()"}
+        ]
+      },
+      {
+        "name": "Quality_Team",
+        "modelPermission": "read"
+      },
+      {
+        "name": "Executive",
+        "modelPermission": "read"
+      }
+    ]
+  }
+}

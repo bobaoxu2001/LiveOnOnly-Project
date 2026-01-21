@@ -1,0 +1,192 @@
+// =============================================
+// POWER BI DAX MEASURES
+// LiveOnNY OPO Analytics
+// =============================================
+// Author: Allen Xu
+// These measures are used across all dashboards
+// =============================================
+
+// ---------------------------------------------
+// DONATION METRICS
+// ---------------------------------------------
+
+Total Donors = 
+SUM(Fact_Organ_Donation[donors_recovered])
+
+Total Transplants = 
+SUM(Fact_Transplant[transplants_performed])
+
+Donors YoY Growth % = 
+VAR CurrentYear = [Total Donors]
+VAR PriorYear = CALCULATE(
+    [Total Donors],
+    SAMEPERIODLASTYEAR(Dim_Date[full_date])
+)
+RETURN 
+IF(
+    PriorYear <> 0,
+    DIVIDE(CurrentYear - PriorYear, PriorYear),
+    BLANK()
+)
+
+// ---------------------------------------------
+// POTR METRICS (CRITICAL HRSA METRIC)
+// ---------------------------------------------
+
+Avg POTR = 
+AVERAGE(Fact_OPO_Performance[procured_organ_transplant_rate])
+
+POTR Status = 
+VAR CurrentPOTR = [Avg POTR]
+RETURN
+SWITCH(
+    TRUE(),
+    CurrentPOTR >= 85, "Exceeds Target",
+    CurrentPOTR >= 75, "Meets Threshold",
+    CurrentPOTR >= 65, "Below Threshold",
+    "Critical - Review Required"
+)
+
+POTR vs Threshold = 
+[Avg POTR] - 75
+
+OPOs Below Threshold = 
+CALCULATE(
+    DISTINCTCOUNT(Dim_OPO[opo_key]),
+    Fact_OPO_Performance[procured_organ_transplant_rate] < 75
+)
+
+// Color formatting for POTR
+POTR Color = 
+VAR CurrentPOTR = [Avg POTR]
+RETURN
+SWITCH(
+    TRUE(),
+    CurrentPOTR >= 85, "#107C10",  // Green
+    CurrentPOTR >= 75, "#FFB900",  // Yellow
+    "#D13438"                       // Red
+)
+
+// ---------------------------------------------
+// SURVIVAL METRICS (CMS QUALITY)
+// ---------------------------------------------
+
+Patient Survival 30 Day = 
+AVERAGE(Fact_Center_Outcomes[patient_survival_30d_pct])
+
+Patient Survival 1 Year = 
+AVERAGE(Fact_Center_Outcomes[patient_survival_1y_pct])
+
+Graft Survival 1 Year = 
+AVERAGE(Fact_Center_Outcomes[graft_survival_1y_pct])
+
+Survival Status = 
+VAR Survival = [Patient Survival 1 Year]
+VAR Benchmark = 90  // National benchmark
+RETURN
+IF(
+    Survival >= Benchmark,
+    "✓ Above Benchmark",
+    "⚠️ Below Benchmark"
+)
+
+// ---------------------------------------------
+// WAITLIST METRICS
+// ---------------------------------------------
+
+Waitlist Additions = 
+SUM(Fact_Waitlist[candidates_added])
+
+Waitlist Deaths = 
+SUM(Fact_Waitlist[deaths_on_waitlist])
+
+Waitlist Mortality Rate = 
+DIVIDE(
+    [Waitlist Deaths],
+    [Waitlist Additions],
+    0
+)
+
+Supply Demand Gap = 
+[Waitlist Additions] - [Total Transplants]
+
+Time to Transplant Avg = 
+AVERAGE(Fact_Waitlist[median_days_to_transplant])
+
+// ---------------------------------------------
+// TIME INTELLIGENCE
+// ---------------------------------------------
+
+YTD Donors = 
+TOTALYTD([Total Donors], Dim_Date[full_date])
+
+YTD Transplants = 
+TOTALYTD([Total Transplants], Dim_Date[full_date])
+
+Rolling 12M Donors = 
+CALCULATE(
+    [Total Donors],
+    DATESINPERIOD(Dim_Date[full_date], MAX(Dim_Date[full_date]), -12, MONTH)
+)
+
+Prior Year Donors = 
+CALCULATE(
+    [Total Donors],
+    SAMEPERIODLASTYEAR(Dim_Date[full_date])
+)
+
+// ---------------------------------------------
+// RANKING & COMPARISON
+// ---------------------------------------------
+
+OPO Rank by POTR = 
+RANKX(
+    ALL(Dim_OPO),
+    [Avg POTR],
+    ,
+    DESC,
+    DENSE
+)
+
+Center Rank by Survival = 
+RANKX(
+    ALL(Dim_Transplant_Center),
+    [Patient Survival 1 Year],
+    ,
+    DESC,
+    DENSE
+)
+
+vs National Average = 
+VAR CurrentVal = [Avg POTR]
+VAR NationalAvg = CALCULATE([Avg POTR], ALL(Dim_OPO))
+RETURN CurrentVal - NationalAvg
+
+// ---------------------------------------------
+// DATA QUALITY INDICATORS
+// ---------------------------------------------
+
+Last Refresh = 
+MAX(Fact_OPO_Performance[load_timestamp])
+
+Data Quality Score = 
+VAR TotalRecords = COUNTROWS(Fact_OPO_Performance)
+VAR ValidRecords = CALCULATE(
+    COUNTROWS(Fact_OPO_Performance),
+    Fact_OPO_Performance[procured_organ_transplant_rate] <> BLANK()
+)
+RETURN DIVIDE(ValidRecords, TotalRecords, 0)
+
+// ---------------------------------------------
+// DISPLAY FORMATTING
+// ---------------------------------------------
+
+Donors Display = 
+FORMAT([Total Donors], "#,##0") & 
+IF([Donors YoY Growth %] > 0, " ↑", IF([Donors YoY Growth %] < 0, " ↓", " →"))
+
+POTR Display = 
+FORMAT([Avg POTR], "0.0") & "%"
+
+Survival Display = 
+FORMAT([Patient Survival 1 Year], "0.0") & "% (1-yr)"

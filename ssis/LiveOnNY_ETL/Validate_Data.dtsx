@@ -1,0 +1,221 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/21/2026 10:00:00 AM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="YOURCOMPUTERNAME"
+  DTS:CreatorName="Allen Xu"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-000000000003}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5314.0"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="Validate_Data"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{33333333-3333-3333-3333-333333333333}">
+  
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+  
+  <!-- Connection Managers -->
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[LocalDB]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{CONN-0003-0001-0001-000000000001}"
+      DTS:ObjectName="LocalDB">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=LiveOnNY_OPO_Analytics;Provider=SQLNCLI11.1;Integrated Security=SSPI;"/>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  
+  <!-- Variables -->
+  <DTS:Variables>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="CriticalFailures">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="WarningCount">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="TotalRulesExecuted">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="ValidationPassed">
+      <DTS:VariableValue DTS:DataType="11">true</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="LoadID">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable DTS:Namespace="User" DTS:ObjectName="FailOnCriticalError">
+      <DTS:VariableValue DTS:DataType="11">false</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  
+  <!-- Control Flow -->
+  <DTS:Executables>
+    
+    <!-- SQL Task: Execute Validation Stored Procedure -->
+    <DTS:Executable
+      DTS:refId="Package\SQL_Execute_Validation"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{TASK-0003-0001-0001-000000000001}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:ObjectName="SQL_Execute_Validation"
+      DTS:Description="Execute all data quality validation rules">
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{CONN-0003-0001-0001-000000000001}"
+          SQLTask:SqlStatementSource="EXEC stg.usp_Execute_Data_Quality_Checks @LoadID = ?, @FailOnCritical = ?;"
+          SQLTask:ResultType="ResultSetType_SingleRow"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBindings>
+            <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::LoadID" SQLTask:ParameterDirection="Input" SQLTask:DataType="3"/>
+            <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="User::FailOnCriticalError" SQLTask:ParameterDirection="Input" SQLTask:DataType="11"/>
+          </SQLTask:ParameterBindings>
+          <SQLTask:ResultBindings>
+            <SQLTask:ResultBinding SQLTask:ResultName="TotalRulesExecuted" SQLTask:DtsVariableName="User::TotalRulesExecuted"/>
+            <SQLTask:ResultBinding SQLTask:ResultName="CriticalFailures" SQLTask:DtsVariableName="User::CriticalFailures"/>
+            <SQLTask:ResultBinding SQLTask:ResultName="WarningCount" SQLTask:DtsVariableName="User::WarningCount"/>
+          </SQLTask:ResultBindings>
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Data Flow: Route DQ Exceptions -->
+    <DTS:Executable
+      DTS:refId="Package\DFT_Route_DQ_Exceptions"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DTSID="{DFT-0003-0001-0001-000000000001}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:ObjectName="DFT_Route_DQ_Exceptions"
+      DTS:Description="Route critical exceptions for alerting">
+      <DTS:ObjectData>
+        <pipeline version="1">
+          <components>
+            <!-- OLE DB Source: DQ Exceptions -->
+            <component refId="Package\DFT_Route_DQ_Exceptions\OLE_Source" name="OLE_Source" componentClassID="Microsoft.OLEDBSource">
+              <properties>
+                <property name="SqlCommand">
+                  SELECT e.exception_id, e.rule_id, r.rule_name, r.severity,
+                         e.table_name, e.primary_key_values, e.exception_detail
+                  FROM stg.Data_Quality_Exceptions e
+                  JOIN stg.Data_Quality_Rules r ON e.rule_id = r.rule_id
+                  WHERE e.resolution_status = 'OPEN'
+                  ORDER BY CASE r.severity WHEN 'CRITICAL' THEN 1 WHEN 'WARNING' THEN 2 ELSE 3 END
+                </property>
+              </properties>
+              <connections>
+                <connection refId="Package\DFT_Route_DQ_Exceptions\OLE_Source.Connections[OleDbConnection]" connectionManagerRefId="Package.ConnectionManagers[LocalDB]" name="OleDbConnection"/>
+              </connections>
+            </component>
+            
+            <!-- Conditional Split -->
+            <component refId="Package\DFT_Route_DQ_Exceptions\CS_Severity" name="CS_Severity" componentClassID="Microsoft.ConditionalSplit">
+              <properties>
+                <property name="ConditionalSplitOutput0" description="Critical Errors">severity == "CRITICAL"</property>
+                <property name="ConditionalSplitOutput1" description="Warnings">severity == "WARNING"</property>
+              </properties>
+              <outputs>
+                <output refId="Package\DFT_Route_DQ_Exceptions\CS_Severity.Outputs[Critical]" name="Critical"/>
+                <output refId="Package\DFT_Route_DQ_Exceptions\CS_Severity.Outputs[Warning]" name="Warning"/>
+                <output refId="Package\DFT_Route_DQ_Exceptions\CS_Severity.Outputs[Default]" name="Default"/>
+              </outputs>
+            </component>
+            
+            <!-- Row Counts -->
+            <component refId="Package\DFT_Route_DQ_Exceptions\RC_Critical" name="RC_Critical" componentClassID="Microsoft.RowCount">
+              <properties>
+                <property name="VariableName">User::CriticalFailures</property>
+              </properties>
+            </component>
+            <component refId="Package\DFT_Route_DQ_Exceptions\RC_Warning" name="RC_Warning" componentClassID="Microsoft.RowCount">
+              <properties>
+                <property name="VariableName">User::WarningCount</property>
+              </properties>
+            </component>
+          </components>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- SQL Task: Summarize Validation -->
+    <DTS:Executable
+      DTS:refId="Package\SQL_Summarize_Validation"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{TASK-0003-0001-0001-000000000002}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:ObjectName="SQL_Summarize_Validation">
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{CONN-0003-0001-0001-000000000001}"
+          SQLTask:SqlStatementSource="
+            UPDATE stg.Load_History
+            SET load_status = CASE 
+                WHEN ? > 0 THEN 'VALIDATION_FAILED'
+                ELSE 'VALIDATED'
+            END
+            WHERE load_id = ?;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBindings>
+            <SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::CriticalFailures" SQLTask:ParameterDirection="Input"/>
+            <SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="User::LoadID" SQLTask:ParameterDirection="Input"/>
+          </SQLTask:ParameterBindings>
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+    <!-- Script Task: Evaluate Pass/Fail -->
+    <DTS:Executable
+      DTS:refId="Package\SCR_Evaluate_PassFail"
+      DTS:CreationName="Microsoft.ScriptTask"
+      DTS:DTSID="{TASK-0003-0001-0001-000000000003}"
+      DTS:ExecutableType="Microsoft.ScriptTask"
+      DTS:ObjectName="SCR_Evaluate_PassFail"
+      DTS:Description="Determine if validation passed based on critical errors and FailOnCritical setting">
+      <DTS:ObjectData>
+        <ScriptProject>
+          <ProjectItem Name="ScriptMain.cs">
+            <![CDATA[
+using System;
+using Microsoft.SqlServer.Dts.Runtime;
+
+public partial class ScriptMain : VSTARTScriptObjectModelBase
+{
+    public void Main()
+    {
+        int criticalCount = (int)Dts.Variables["User::CriticalFailures"].Value;
+        bool failOnCritical = (bool)Dts.Variables["User::FailOnCriticalError"].Value;
+        
+        if (criticalCount > 0 && failOnCritical)
+        {
+            Dts.Events.FireError(0, "Validate_Data", 
+                String.Format("Validation failed: {0} critical errors", criticalCount), 
+                "", 0);
+            Dts.TaskResult = (int)ScriptResults.Failure;
+        }
+        else
+        {
+            Dts.Variables["User::ValidationPassed"].Value = true;
+            Dts.TaskResult = (int)ScriptResults.Success;
+        }
+    }
+}
+            ]]>
+          </ProjectItem>
+          <ReadOnlyVariables>User::CriticalFailures,User::FailOnCriticalError</ReadOnlyVariables>
+          <ReadWriteVariables>User::ValidationPassed</ReadWriteVariables>
+        </ScriptProject>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    
+  </DTS:Executables>
+  
+  <!-- Precedence Constraints -->
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint DTS:From="Package\SQL_Execute_Validation" DTS:To="Package\DFT_Route_DQ_Exceptions" DTS:ObjectName="PC1"/>
+    <DTS:PrecedenceConstraint DTS:From="Package\DFT_Route_DQ_Exceptions" DTS:To="Package\SQL_Summarize_Validation" DTS:ObjectName="PC2"/>
+    <DTS:PrecedenceConstraint DTS:From="Package\SQL_Summarize_Validation" DTS:To="Package\SCR_Evaluate_PassFail" DTS:ObjectName="PC3"/>
+  </DTS:PrecedenceConstraints>
+  
+</DTS:Executable>

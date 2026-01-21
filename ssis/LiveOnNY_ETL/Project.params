@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  =============================================
+  SSIS Project Parameters
+  =============================================
+  These parameters are shared across all packages in the project.
+  Values can be overridden at execution time or through environments.
+  =============================================
+-->
+<SSIS:Parameters xmlns:SSIS="www.microsoft.com/SqlServer/SSIS">
+  
+  <!-- Source File Path -->
+  <SSIS:Parameter SSIS:Name="SourceFilePath">
+    <SSIS:Properties>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-0001-0001-0001-000000000001}</SSIS:Property>
+      <SSIS:Property SSIS:Name="DataType">18</SSIS:Property>
+      <SSIS:Property SSIS:Name="Description">Base path to CSV source files</SSIS:Property>
+      <SSIS:Property SSIS:Name="Required">True</SSIS:Property>
+      <SSIS:Property SSIS:Name="Sensitive">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Value">C:\Projects\LiveOnNY_OPO_Analytics\data\raw\</SSIS:Property>
+    </SSIS:Properties>
+  </SSIS:Parameter>
+  
+  <!-- SQL Server Name -->
+  <SSIS:Parameter SSIS:Name="ServerName">
+    <SSIS:Properties>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-0001-0001-0001-000000000002}</SSIS:Property>
+      <SSIS:Property SSIS:Name="DataType">18</SSIS:Property>
+      <SSIS:Property SSIS:Name="Description">SQL Server instance name</SSIS:Property>
+      <SSIS:Property SSIS:Name="Required">True</SSIS:Property>
+      <SSIS:Property SSIS:Name="Sensitive">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Value">localhost</SSIS:Property>
+    </SSIS:Properties>
+  </SSIS:Parameter>
+  
+  <!-- Database Name -->
+  <SSIS:Parameter SSIS:Name="DatabaseName">
+    <SSIS:Properties>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-0001-0001-0001-000000000003}</SSIS:Property>
+      <SSIS:Property SSIS:Name="DataType">18</SSIS:Property>
+      <SSIS:Property SSIS:Name="Description">Target database name</SSIS:Property>
+      <SSIS:Property SSIS:Name="Required">True</SSIS:Property>
+      <SSIS:Property SSIS:Name="Sensitive">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Value">LiveOnNY_OPO_Analytics</SSIS:Property>
+    </SSIS:Properties>
+  </SSIS:Parameter>
+  
+  <!-- Enable Audit Logging -->
+  <SSIS:Parameter SSIS:Name="EnableAuditLogging">
+    <SSIS:Properties>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-0001-0001-0001-000000000004}</SSIS:Property>
+      <SSIS:Property SSIS:Name="DataType">11</SSIS:Property>
+      <SSIS:Property SSIS:Name="Description">Enable audit logging to Load_History table</SSIS:Property>
+      <SSIS:Property SSIS:Name="Required">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Sensitive">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Value">True</SSIS:Property>
+    </SSIS:Properties>
+  </SSIS:Parameter>
+  
+  <!-- Fail On Critical Error -->
+  <SSIS:Parameter SSIS:Name="FailOnCriticalError">
+    <SSIS:Properties>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-0001-0001-0001-000000000005}</SSIS:Property>
+      <SSIS:Property SSIS:Name="DataType">11</SSIS:Property>
+      <SSIS:Property SSIS:Name="Description">Stop ETL if critical data quality errors are found</SSIS:Property>
+      <SSIS:Property SSIS:Name="Required">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Sensitive">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Value">False</SSIS:Property>
+    </SSIS:Properties>
+  </SSIS:Parameter>
+  
+  <!-- Alert Email Recipients -->
+  <SSIS:Parameter SSIS:Name="AlertEmailRecipients">
+    <SSIS:Properties>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-0001-0001-0001-000000000006}</SSIS:Property>
+      <SSIS:Property SSIS:Name="DataType">18</SSIS:Property>
+      <SSIS:Property SSIS:Name="Description">Email addresses for failure alerts (semicolon separated)</SSIS:Property>
+      <SSIS:Property SSIS:Name="Required">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Sensitive">False</SSIS:Property>
+      <SSIS:Property SSIS:Name="Value">data-team@liveonny.org</SSIS:Property>
+    </SSIS:Properties>
+  </SSIS:Parameter>
+  
+</SSIS:Parameters>
