@@ -1,0 +1,50 @@
+{
+  "generated_at_utc": "2026-02-26T07:06:07Z",
+  "raw_source_files": [
+    "Organ_Donation_and_Transplantation_Data_Donor_Demographics.csv",
+    "Organ_Donation_and_Transplantation_Data_OPO_-_POTR.csv",
+    "Organ_Donation_and_Transplantation_Data_OPO_Service_Area_by_County.csv",
+    "Organ_Donation_and_Transplantation_Data_OTC_Outcome_Measures.csv",
+    "Organ_Donation_and_Transplantation_Data_OTC_Transplants_by_Demographics.csv",
+    "Organ_Donation_and_Transplantation_Data_Overview_-_National.csv",
+    "Organ_Donation_and_Transplantation_Data_Overview_-_State.csv",
+    "Organ_Donation_and_Transplantation_Data_READ_ME_FIRST.csv",
+    "Organ_Donation_and_Transplantation_Data_Recipient_Demographics.csv",
+    "Organ_Donation_and_Transplantation_Data_Waitlist-Candidate_Registration.csv",
+    "Organ_Donation_and_Transplantation_Data_Waitlist_-_OTC_Removal_Reasons.csv",
+    "Organ_Donation_and_Transplantation_Data_Waitlist_-_OTC_Transplant_Rate.csv"
+  ],
+  "raw_source_file_count": 12,
+  "raw_total_rows": 18195,
+  "processed_total_rows": 88016,
+  "processed_rows_by_table": {
+    "national_annual_metrics": 198,
+    "state_annual_metrics": 5946,
+    "opo_annual_metrics": 1609,
+    "national_monthly_metrics": 2244,
+    "state_monthly_metrics": 67496,
+    "opo_monthly_metrics": 18276,
+    "enhanced_analytics_dataset": 88016
+  },
+  "years_covered": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "active_months_by_year": {
+    "2020": 12,
+    "2021": 12,
+    "2022": 12,
+    "2023": 12,
+    "2024": 12,
+    "2025": 8
+  },
+  "row_growth_factor_vs_raw": 4.84,
+  "notes": [
+    "Monthly rows are modeled from yearly values using deterministic allocation.",
+    "Rate metrics are repeated monthly from annual values for trend visualization support."
+  ]
+}
